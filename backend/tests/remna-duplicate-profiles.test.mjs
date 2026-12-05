@@ -96,3 +96,29 @@ test('scheduled import does not restore a profile detached by an administrator',
   assert.equal(result.skipped, 1);
   assert.equal(writes, 0);
 });
+
+test('sync cannot replace verified panel contacts with stale Remna contacts', async () => {
+  const client = { id: 'client', telegramId: '999', email: 'verified@example.com', remnawaveUuid: 'primary', telegramUsername: 'user' };
+  const linked = [];
+  const sync = loadFunction('../src/modules/sync/sync.service.ts', 'syncFromRemna', {
+    Date, Math, String, PAGE_SIZE: 100, adminDetachedUuids: async () => new Set(),
+    isRemnaConfigured: () => true, getSystemConfig: async () => ({}), getPrimaryBot: async () => ({}),
+    remnaGetUsers: async () => ({ data: [{ uuid: 'primary', telegramId: 123, email: 'old@example.com' }] }),
+    extractRemnaUsers: data => data,
+    prisma: {
+      subscription: { findFirst: async () => null, findMany: async () => [] },
+      client: {
+        findMany: async () => [{ ...client }],
+        findFirst: async ({ where }) => where.id?.not ? null : (where.telegramId === '123' || where.remnawaveUuid === client.remnawaveUuid ? { ...client } : null),
+        update: async ({ data }) => Object.assign(client, data),
+      },
+    },
+    upsertSubscriptionByRemnaUuid: async (_, { remnawaveUuid }) => linked.push(remnawaveUuid),
+  });
+  const result = await sync();
+  assert.equal(result.ok, true);
+  assert.equal(client.remnawaveUuid, 'primary');
+  assert.equal(client.telegramId, '999');
+  assert.equal(client.email, 'verified@example.com');
+  assert.deepEqual(linked, ['primary']);
+});

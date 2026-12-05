@@ -33,9 +33,11 @@ Object.assign(scope, load('modules/auth/auth.service.ts'));
 Object.assign(scope, load('modules/client/client.service.ts', ['hashPassword', 'verifyPassword', 'signClientToken', 'signClient2FAPendingToken', 'generateReferralCode']));
 const sent = [];
 const telegram = [];
+const contactSyncs = [];
 let settings = {};
 let merges = 0;
 Object.assign(scope, {
+  queueClientContactSync: async id => { contactSyncs.push(id); },
   asClientUncheckedCreate: x => x,
   asClientWhere: x => x,
   asTelegramAuthUpdate: x => x,
@@ -215,8 +217,10 @@ test('linking blocks existing case variants and accepts a new address after conf
   assert.equal((await post('/profile/link-email-request', { email: ' Linked.New@Example.COM ' }, 'linker')).status, 200);
   const row = await prisma.pendingEmailLink.findFirstOrThrow({ where: { clientId: 'linker' } });
   assert.equal(row.email, 'linked.new@example.com');
+  assert.equal(contactSyncs.includes('linker'), false);
   assert.equal((await post('/client/verify-link-email', { token: row.verificationToken })).body.client.id, 'linker');
   assert.equal((await login('LINKED.NEW@EXAMPLE.COM')).body.client.id, 'linker');
+  assert.equal(contactSyncs.filter(id => id === 'linker').length, 1);
 });
 
 test('email punctuation is literal, not a wildcard matching another account', async () => {

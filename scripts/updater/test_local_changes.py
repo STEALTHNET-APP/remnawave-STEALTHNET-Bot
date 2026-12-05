@@ -229,3 +229,48 @@ class LocalChangesTests(unittest.TestCase):
         self.updater.git('reset', '--hard', previous)
         self.updater.restore_local_changes(stash)
         self.assertEqual(config.read_text(), 'customer domain')
+
+    def test_custom_subscription_template_survives_update_and_rollback(self):
+        target_file = self.root / self.updater.subscription_template
+        target_file.parent.mkdir()
+        target_file.write_text('{"title":"default"}')
+        previous = self.commit()
+        target_file.write_text('{"title":"new default"}')
+        target = self.commit()
+        self.updater.git('reset', '--hard', previous)
+        target_file.write_text('{"title":"customer"}')
+        self.assertIsNone(self.updater.local_changes())
+        backup = self.backup()
+        stash = self.updater.save_local_changes(backup, None)
+        self.updater.git('merge', '--ff-only', target)
+        self.updater.restore_runtime_config(backup)
+        self.assertEqual(target_file.read_text(), '{"title":"customer"}')
+        self.updater.clean()
+        self.updater.git('reset', '--hard', previous)
+        self.updater.restore_local_changes(stash)
+        self.updater.restore_runtime_config(backup)
+        self.assertEqual(target_file.read_text(), '{"title":"customer"}')
+
+    def test_unmodified_subscription_template_receives_upstream_defaults(self):
+        target_file = self.root / self.updater.subscription_template
+        target_file.parent.mkdir()
+        target_file.write_text('default')
+        previous = self.commit()
+        target_file.write_text('new default')
+        target = self.commit()
+        self.updater.git('reset', '--hard', previous)
+        backup = self.backup()
+        self.assertIsNone(self.updater.save_local_changes(backup, None))
+        self.updater.git('merge', '--ff-only', target)
+        self.updater.restore_runtime_config(backup)
+        self.assertEqual(target_file.read_text(), 'new default')
+
+    def test_subscription_template_symlink_is_not_ignored(self):
+        target_file = self.root / self.updater.subscription_template
+        target_file.parent.mkdir()
+        target_file.write_text('default')
+        self.commit()
+        target_file.unlink()
+        target_file.symlink_to(self.root / 'version.json')
+        self.assertIn(self.updater.subscription_template, self.updater.local_changes()['files'])
+        with self.assertRaises(RuntimeError): self.updater.clean()

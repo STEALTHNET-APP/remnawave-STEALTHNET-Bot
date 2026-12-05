@@ -1,3 +1,4 @@
+import { queueClientContactSync } from "../sync/contact-sync.service.js";
 import { Router, type Request } from "express";
 import { z } from "zod";
 import { prisma, asClientWhere, asClientSelect, type ClientEmptyCloneRow } from "../../db.js";
@@ -194,6 +195,7 @@ publicConfigRouter.post("/link-telegram-from-bot", async (req, res) => {
     });
   }
   await prisma.pendingTelegramLink.deleteMany({ where: { id: pending.id } }).catch(() => {});
+  await queueClientContactSync(pending.clientId);
   return res.json({ message: "Telegram привязан" });
 });
 

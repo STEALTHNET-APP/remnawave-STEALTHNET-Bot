@@ -1380,7 +1380,8 @@ export async function getPublicConfig(_forCloneBot?: { markupPercent?: number | 
   /** Дефолтный unicode по ключу эмодзи (для плейсхолдеров и для «премиум по ключу») */
   const emojiKeyFallbacks: Record<string, string> = {
     CHART: "📊",
-    STATUS_ACTIVE: "🟡",
+    STATUS_ACTIVE: "🟢",
+    STATUS_TRIAL: "🟡",
     STATUS_EXPIRED: "🔴",
     STATUS_INACTIVE: "🔴",
     STATUS_LIMITED: "🟡",

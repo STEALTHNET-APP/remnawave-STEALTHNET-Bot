@@ -5,6 +5,12 @@ import subprocess
 
 
 class LocalChanges:
+    subscription_template = "backend/subpage-00000000-0000-0000-0000-000000000000.json"
+
+    def is_regular_runtime_file(self, path):
+        file = self.root / path
+        return file.is_file() and not any(part.is_symlink() for part in [file, *file.parents] if part != self.root and self.root in part.parents)
+
     def is_runtime_backup(self, path):
         if not path.startswith('backups/') or not path.endswith(('.sql', '.sql.gz', '.dump', '.dump.gz')):
             return False
@@ -28,7 +34,7 @@ class LocalChanges:
             code, path = record[:2], os.fsdecode(record[3:])
             if code == b'??' and (path == 'docker-compose.override.yml' or self.is_runtime_backup(path)):
                 continue
-            if code == b' M' and path == 'nginx/nginx.conf' and (self.root / path).is_file() and not (self.root / path).is_symlink():
+            if code == b' M' and path in ('nginx/nginx.conf', self.subscription_template) and self.is_regular_runtime_file(path):
                 continue
             digest.update(record + b'\0')
             if b'R' in code or b'C' in code:
@@ -61,7 +67,12 @@ class LocalChanges:
         if runtime.is_file():
             shutil.copy2(runtime, backup / 'nginx-runtime.conf')
         runtime_dirty = bool(self.git('status', '--porcelain', '--', 'nginx/nginx.conf'))
-        if not self.local_changes() and not runtime_dirty:
+        template_dirty = bool(self.git('status', '--porcelain', '--', self.subscription_template))
+        if template_dirty:
+            if not self.is_regular_runtime_file(self.subscription_template):
+                raise RuntimeError('Шаблон страницы подписки должен быть обычным файлом.')
+            shutil.copy2(self.root / self.subscription_template, backup / 'subscription-template.json')
+        if not self.local_changes() and not runtime_dirty and not template_dirty:
             return None
         self.status['localChangesRecoveryRequired'] = True
         self.persist()
@@ -94,3 +105,11 @@ class LocalChanges:
             if target.is_symlink():
                 raise RuntimeError('Обновление заменяет конфигурацию Nginx ссылкой. Требуется проверка на сервере.')
             shutil.copy2(saved, target)
+
+        saved_template = backup / 'subscription-template.json'
+        if saved_template.is_file():
+            target = self.root / self.subscription_template
+            if any(part.is_symlink() for part in [target, *target.parents] if part != self.root and self.root in part.parents):
+                raise RuntimeError('Обновление заменяет шаблон страницы подписки ссылкой. Требуется проверка на сервере.')
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(saved_template, target)

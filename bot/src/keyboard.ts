@@ -900,7 +900,7 @@ export function topupPaymentMethodButtons(
     if (seen.has(id)) return;
     seen.add(id);
     if (id === "telegram_stars") {
-      if (starsPaymentsEnabled && providers.currency?.toUpperCase() === "RUB") rows.push([btn("⭐ Telegram Stars", `topup_stars:${amount}`)]);
+      if (starsPaymentsEnabled && providers.currency?.toUpperCase() === "RUB") rows.push([btn("⭐ Telegram Stars", `topup_stars:${amount}`, "primary")]);
     } else if (id.startsWith("platega_")) {
       const methodId = Number(id.replace("platega_", ""));
       const m = plategaById.get(methodId);
@@ -916,9 +916,9 @@ export function topupPaymentMethodButtons(
     } else if (id === "heleket") {
       if (heleketEnabled) rows.push([btn(providerLabel("heleket", "💳 Heleket — криптовалюта"), `topup_heleket:${amount}`, "primary", cardId)]);
     } else if (id === "rivarapay") {
-      if (rivarapayEnabled && (providers.currency ?? "RUB").toUpperCase() === "RUB") rows.push([btn(providerLabel("rivarapay", "💳 RivaraPay — карта / СБП / криптовалюта"), `topup_rivarapay:${amount}`, undefined, cardId)]);
+      if (rivarapayEnabled && (providers.currency ?? "RUB").toUpperCase() === "RUB") rows.push([btn(providerLabel("rivarapay", "💳 RivaraPay — карта / СБП / криптовалюта"), `topup_rivarapay:${amount}`, "primary", cardId)]);
     } else if (id === "cispay") {
-      if (cispayEnabled && ["RUB", "USD"].includes((providers.currency ?? "RUB").toUpperCase())) rows.push([btn(providerLabel("cispay", "💳 CisPay — карта / СБП / криптовалюта"), `topup_cispay:${amount}`, undefined, cardId)]);
+      if (cispayEnabled && ["RUB", "USD"].includes((providers.currency ?? "RUB").toUpperCase())) rows.push([btn(providerLabel("cispay", "💳 CisPay — карта / СБП / криптовалюта"), `topup_cispay:${amount}`, "primary", cardId)]);
     } else if (id === "rollypay") {
       if (rollypayEnabled) rows.push([btn(providerLabel("rollypay", "💳 RollyPay — СБП, карта, крипта"), `topup_rollypay:${amount}`, "primary", cardId)]);
     } else if (id === "paritypay") {
@@ -1016,7 +1016,7 @@ export function optionPaymentMethodButtons(
   return { inline_keyboard: rows };
 }
 
-export function profileButtons(backLabel?: string | null, innerStyles?: InnerButtonStyles, emojiIds?: InnerEmojiIds, autoRenewEnabled?: boolean, lang = "ru", cabinet?: InlineMarkup): InlineMarkup {
+export function profileButtons(backLabel?: string | null, innerStyles?: InnerButtonStyles, emojiIds?: InnerEmojiIds, autoRenewEnabled?: boolean, lang = "ru", cabinet?: InlineMarkup, canLinkEmail = false): InlineMarkup {
   const back = (backLabel && backLabel.trim()) || _t("back_to_menu", lang);
   const profile = resolveStyle(toStyle(innerStyles?.profile), "primary");
   const backSty = resolveStyle(toStyle(innerStyles?.back), "danger");
@@ -1026,6 +1026,7 @@ export function profileButtons(backLabel?: string | null, innerStyles?: InnerBut
   return {
     inline_keyboard: [
       ...(cabinet?.inline_keyboard ?? []),
+      ...(canLinkEmail ? [[btn("Привязать почту", "profile:link-email", profile, profileId)]] : []),
       [btn(autoRenewText, autoRenewData, profile, profileId)],
       [btn(_t("profile.btn_lang", lang), "profile:lang", profile, profileId), btn(_t("profile.btn_currency", lang), "profile:currency", profile, profileId)],
       [btn(back, "menu:main", backSty, emojiIds?.back)],

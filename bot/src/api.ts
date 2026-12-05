@@ -141,6 +141,8 @@ export async function getActiveContest(): Promise<{
 
 /** Публичный конфиг (тарифы, кнопки, способы оплаты, trial и т.д.) */
 export async function getPublicConfig(force = false): Promise<{
+  smtpConfigured?: boolean;
+  skipEmailVerification?: boolean;
   maintenanceEnabled?: boolean;
   maintenanceMessage?: string;
   serviceName?: string | null;
@@ -1384,3 +1386,9 @@ export const cloudHostedCheckout = (token: string, id: string, body: { revision:
 export type CloudAgreement = { id: string; state: string; amount: number; currency: string; periodDays: number; nextChargeAt: string | null; trialEndsAt: string | null };
 export const cloudSubscriptions = (token: string) => fetchJson<{ subscriptions: CloudAgreement[] }>("/api/client/cloudpayments/subscriptions", { token });
 export const cloudCancel = (token: string, id: string) => fetchJson<{ ok: boolean }>(`/api/client/cloudpayments/subscriptions/${encodeURIComponent(id)}/cancel`, { method: "POST", token });
+
+export async function linkEmail(token: string, email: string, verify: boolean): Promise<{ message: string }> {
+  return fetchJson(verify ? "/api/client/link-email-request" : "/api/client/link-email-direct", {
+    token, method: "POST", body: JSON.stringify({ email }), retries: 0,
+  });
+}

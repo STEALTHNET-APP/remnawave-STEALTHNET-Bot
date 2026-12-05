@@ -665,7 +665,7 @@ export const DEFAULT_EMOJI_UNICODE: Record<string, string> = {
   PACKAGE: "📦", TARIFFS: "📦", CARD: "💳", LINK: "🔗", PUZZLE: "👤", PROFILE: "👤",
   TRIAL: "🎁", SERVERS: "🌐", CONNECT: "🌐",
   CHART: "📊",
-  STATUS_ACTIVE: "🟡", STATUS_EXPIRED: "🔴", STATUS_INACTIVE: "🔴",
+  STATUS_ACTIVE: "🟢", STATUS_TRIAL: "🟡", STATUS_EXPIRED: "🔴", STATUS_INACTIVE: "🔴",
   STATUS_LIMITED: "🟡", STATUS_DISABLED: "🔴",
 };
 export const DEFAULT_CUSTOM_EMOJI_CHAR = "🙂";
@@ -983,6 +983,7 @@ export function formatSubLine(item: {
 }
 
 export function buildMainMenuText(opts: {
+  isTrial?: boolean;
   multiSubscriptionsEnabled?: boolean;
   serviceName: string;
   telegramId: number;
@@ -1090,7 +1091,7 @@ export function buildMainMenuText(opts: {
     }
     const status = (user?.status ?? user?.userStatus ?? "ACTIVE") as string;
     const statusLabel =
-      status === "ACTIVE" ? t(menuTexts, "statusActive")
+      status === "ACTIVE" ? (opts.isTrial ? t(menuTexts, "statusActive").replace("{{STATUS_ACTIVE}}", "{{STATUS_TRIAL}}") : t(menuTexts, "statusActive"))
       : status === "EXPIRED" ? t(menuTexts, "statusExpired")
       : status === "LIMITED" ? t(menuTexts, "statusLimited")
       : status === "DISABLED" ? t(menuTexts, "statusDisabled")

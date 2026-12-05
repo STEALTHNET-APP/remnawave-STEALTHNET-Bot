@@ -25,6 +25,19 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function withComment(caption: string, comment?: string): string {
+  if (!comment) return caption;
+  const visibleLength = caption.replace(/<[^>]*>/g, "").replace(/&(?:amp|lt|gt);/g, "x").length;
+  const available = Math.max(0, 1024 - visibleLength - 70);
+  let preview = "";
+  for (const char of comment) {
+    if (preview.length + char.length > available) break;
+    preview += char;
+  }
+  const suffix = preview.length < comment.length ? "… (полностью в манифесте)" : "";
+  return `${caption}\n📝 <b>Комментарий:</b> ${escapeHtml(preview)}${suffix}`;
+}
+
 function formatSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "—";
   if (bytes < 1024) return `${Math.round(bytes)} Б`;
@@ -155,6 +168,7 @@ export async function runAutoBackup(options: { force?: boolean; comment?: string
     const topicId = topic ? Number(topic) : null;
     if (topicId !== null && (!Number.isSafeInteger(topicId) || topicId <= 0)) throw new Error("Некорректный ID темы бэкапов");
     const destination = { botToken, chatId, topicId };
+    const comment = options.force ? options.comment?.trim().slice(0, 1000) : undefined;
     const remnawaveVersion = await getRemnawaveVersion();
     const sources: { name: "bot"; label: string; url: string | undefined }[] = [
       { name: "bot", label: "База бота", url: process.env.DATABASE_URL },
@@ -175,12 +189,12 @@ export async function runAutoBackup(options: { force?: boolean; comment?: string
           for await (const part of readFileParts(archive.fullPath)) {
             index++;
             const partName = total === 1 ? archive.filename : `${archive.filename}.part${String(index).padStart(3, "0")}-of-${String(total).padStart(3, "0")}`;
-            messages.push(await sendDocument(destination, part, partName, partCaption(archive, index, total, remnawaveVersion)));
+            messages.push(await sendDocument(destination, part, partName, withComment(partCaption(archive, index, total, remnawaveVersion), comment)));
             console.log(`${LOG} Delivered ${source.name} part ${index}/${total}, message ${messages.at(-1)}`);
           }
           const manifest = {
             filename: archive.filename,
-            ...(options.force && options.comment?.trim() ? { comment: options.comment.trim().slice(0, 1000) } : {}),
+            ...(comment ? { comment } : {}),
             stealthnetVersion: APP_VERSION,
             remnawaveVersion,
             bytes: archive.bytes,
@@ -194,7 +208,7 @@ export async function runAutoBackup(options: { force?: boolean; comment?: string
             topicId,
             deliveredAt: new Date().toISOString(),
           };
-          await sendDocument(destination, Buffer.from(JSON.stringify(manifest, null, 2)), `${archive.filename}.manifest.json`, manifestCaption(archive, total, remnawaveVersion));
+          await sendDocument(destination, Buffer.from(JSON.stringify(manifest, null, 2)), `${archive.filename}.manifest.json`, withComment(manifestCaption(archive, total, remnawaveVersion), comment));
           await writeFile(`${archive.fullPath}.delivered.json`, JSON.stringify(manifest, null, 2), { mode: 0o600 });
         } finally { release(); }
         try {

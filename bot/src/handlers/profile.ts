@@ -198,7 +198,7 @@ composer.command("referral", async (ctx) => {
         `${_t("profile.title", lang)}\n\n${_t("profile.balance", lang)}${formatMoney(client?.balance ?? 0, client?.preferredCurrency ?? "usd")}\n${_t("profile.lang", lang)}${client?.preferredLang ?? "ru"}\n${_t("profile.currency", lang)}${client?.preferredCurrency ?? "usd"}\n${_t("profile.autorenew", lang)}${autoRenewStr}\n\n${_t("profile.change", lang)}`,
         config?.botEmojis
       );
-      await editMessageContent(ctx, text, profileButtons(config?.botBackLabel ?? null, innerStyles, innerEmojiIds, client?.autoRenewEnabled, lang, await groupedProfileMenu(config, token, client?.trialUsed ?? false)), entities);
+      await editMessageContent(ctx, text, profileButtons(config?.botBackLabel ?? null, innerStyles, innerEmojiIds, client?.autoRenewEnabled, lang, await groupedProfileMenu(config, token, client?.trialUsed ?? false), !client?.email), entities);
       return;
     }
 
@@ -245,7 +245,7 @@ composer.command("referral", async (ctx) => {
           `${_t("profile.title", lang)}\n\n${_t("profile.balance", lang)}${formatMoney(client?.balance ?? 0, client?.preferredCurrency ?? "usd")}\n${_t("profile.lang", lang)}${client?.preferredLang ?? "ru"}\n${_t("profile.currency", lang)}${client?.preferredCurrency ?? "usd"}\n${_t("profile.autorenew", lang)}${autoRenewStr}\n\n${_t("profile.change", lang)}`,
           config?.botEmojis
         );
-        await editMessageContent(ctx, text, profileButtons(config?.botBackLabel ?? null, innerStyles, innerEmojiIds, client?.autoRenewEnabled, lang, await groupedProfileMenu(config, token, client?.trialUsed ?? false)), entities);
+        await editMessageContent(ctx, text, profileButtons(config?.botBackLabel ?? null, innerStyles, innerEmojiIds, client?.autoRenewEnabled, lang, await groupedProfileMenu(config, token, client?.trialUsed ?? false), !client?.email), entities);
       } catch (err: any) {
         await ctx.answerCallbackQuery({ text: err.message || "Ошибка", show_alert: true });
       }
