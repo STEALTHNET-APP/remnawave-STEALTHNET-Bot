@@ -1,3 +1,4 @@
+import { queueClientContactSync } from "../sync/contact-sync.service.js";
 import { emailSchema, emailWhere, resolveClientEmail } from "../auth/email-identity.js";
 import { randomUUID } from "crypto";
 import { generateSecret, generateURI, verify } from "otplib";
@@ -334,6 +335,7 @@ clientProfileRouter.post("/link-telegram", async (req, res) => {
     select: { id: true, email: true, telegramId: true, telegramUsername: true, preferredLang: true, preferredCurrency: true, balance: true, referralCode: true, remnawaveUuid: true, trialUsed: true, isBlocked: true, autoRenewEnabled: true, autoRenewTariffId: true, yoomoneyAccessToken: true, createdAt: true, onboardingCompleted: true, passwordHash: true },
   });
   if (!updated) return res.status(500).json({ message: "Не удалось привязать Telegram" });
+  await queueClientContactSync(client.id);
   return res.json({ client: toClientShape(updated) });
 });
 
@@ -546,6 +548,7 @@ clientProfileRouter.post("/link-email-direct", async (req, res) => {
     data: { email },
     select: { id: true, email: true, telegramId: true, telegramUsername: true, preferredLang: true, preferredCurrency: true, balance: true, referralCode: true, referralPercent: true, remnawaveUuid: true, trialUsed: true, isBlocked: true, autoRenewEnabled: true, autoRenewTariffId: true, yoomoneyAccessToken: true, totpEnabled: true, createdAt: true, onboardingCompleted: true, passwordHash: true },
   });
+  await queueClientContactSync(client.id);
   return res.json({ message: "Почта привязана", client: toClientShape(updated) });
 });
 

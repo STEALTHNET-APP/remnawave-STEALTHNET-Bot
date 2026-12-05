@@ -445,5 +445,8 @@ body[data-cabinet-ui="minimal"] .cabinet-withdraw-dialog h2 { font-size: 20px; f
 body[data-cabinet-ui="minimal"] .cabinet-withdraw-dialog h2 > svg { display: none; }
 body[data-cabinet-ui="minimal"] .cabinet-withdraw-dialog p { text-align: left; font-size: 13px; }
 
-body[data-cabinet-ui="minimal"] .cabinet-floating-chat .cabinet-chat-tabs > button[aria-pressed="true"] { background: hsl(var(--foreground)); color: hsl(var(--background)) !important; border-color: hsl(var(--foreground)); }
+body[data-cabinet-ui="minimal"] .cabinet-floating-chat .cabinet-chat-tabs > button[aria-pressed="true"] { background: hsl(var(--foreground)) !important; color: hsl(var(--background)) !important; border-color: hsl(var(--foreground)); }
 body[data-cabinet-ui="minimal"] .cabinet-floating-chat .cabinet-chat-tabs > button[aria-pressed="false"] { background: hsl(var(--card)); color: hsl(var(--muted-foreground)) !important; border-color: hsl(var(--border)); }
+
+body[data-cabinet-ui="minimal"] .cabinet-trial-row { border: 1px solid hsl(var(--destructive) / .4); border-radius: 10px; padding: 18px; background: hsl(var(--destructive) / .05); }
+body[data-cabinet-ui="minimal"] .cabinet-trial-row h2 { color: hsl(var(--destructive)); }

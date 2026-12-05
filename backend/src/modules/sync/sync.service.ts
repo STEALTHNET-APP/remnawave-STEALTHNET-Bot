@@ -161,11 +161,11 @@ export async function syncFromRemna(): Promise<{
               ...(!existing.remnawaveUuid && (!linkedSubscription || linkedSubscription.subscriptionIndex === 0) ? { remnawaveUuid: uuid } : {}),
               trialUsed: true,
             };
-            if (telegramId) {
+            if (telegramId && !existing.telegramId) {
               const otherWithTg = clientByTg.get(telegramId);
               if (!otherWithTg || otherWithTg.id === existing.id) data.telegramId = telegramId;
             }
-            if (email != null && email !== "") {
+            if (email != null && email !== "" && !existing.email) {
               const otherWithEmail = clientByEmail.get(email);
               if (!otherWithEmail || otherWithEmail.id === existing.id) data.email = email;
             }
@@ -185,16 +185,16 @@ export async function syncFromRemna(): Promise<{
                   ...(email ? [{ email }] : []),
                 ],
               },
-              select: { id: true, remnawaveUuid: true },
+              select: { id: true, remnawaveUuid: true, email: true, telegramId: true, telegramUsername: true },
             });
             if (freshMatch) {
               const updated = await prisma.client.update({
                 where: { id: freshMatch.id },
                 data: {
                   ...(freshMatch.remnawaveUuid ? {} : { remnawaveUuid: uuid }),
-                  ...(telegramId ? { telegramId } : {}),
-                  ...(email ? { email } : {}),
-                  ...(username ? { telegramUsername: username } : {}),
+                  ...(telegramId && !freshMatch.telegramId ? { telegramId } : {}),
+                  ...(email && !freshMatch.email ? { email } : {}),
+                  ...(username && !freshMatch.telegramUsername ? { telegramUsername: username } : {}),
                   trialUsed: true,
                 },
               });
@@ -224,16 +224,16 @@ export async function syncFromRemna(): Promise<{
                 if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
                 const retry = await prisma.client.findFirst({
                   where: { OR: [...(telegramId ? [{ telegramId }] : []), ...(email ? [{ email }] : [])] },
-                  select: { id: true, remnawaveUuid: true },
+                  select: { id: true, remnawaveUuid: true, email: true, telegramId: true, telegramUsername: true },
                 });
                 if (!retry) throw error;
                 const updated = await prisma.client.update({
                   where: { id: retry.id },
                   data: {
                     ...(retry.remnawaveUuid ? {} : { remnawaveUuid: uuid }),
-                    ...(telegramId ? { telegramId } : {}),
-                    ...(email ? { email } : {}),
-                    ...(username ? { telegramUsername: username } : {}),
+                    ...(telegramId && !retry.telegramId ? { telegramId } : {}),
+                    ...(email && !retry.email ? { email } : {}),
+                    ...(username && !retry.telegramUsername ? { telegramUsername: username } : {}),
                     trialUsed: true,
                   },
                 });

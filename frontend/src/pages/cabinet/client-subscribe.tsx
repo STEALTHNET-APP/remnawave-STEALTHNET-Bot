@@ -348,6 +348,7 @@ function ClassicSubscribePage() {
       <div className="cabinet-connection-buttons">
         <Button onClick={copyLink}>{copied ? <Check size={16}/> : <Copy size={16}/>} {copied ? "Скопировано" : "Копировать ссылку"}</Button>
         <Button variant="outline" onClick={()=>setQrModalOpen(true)}><QrCode size={16}/>Показать QR-код</Button>
+        {subscriptionUrl && /^https?:\/\//i.test(subscriptionUrl) && <Button variant="outline" asChild><a href={subscriptionUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/>Открыть подписку</a></Button>}
       </div>
       <p>{isMiniapp ? linkCardRefMiniapp : linkCardRef}</p>
     </section>

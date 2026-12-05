@@ -31,6 +31,7 @@ type ClientAuthState = {
   miniappAuthLoading: boolean;
   /** Попытка входа по initData уже была (успех или ошибка) */
   miniappAuthAttempted: boolean;
+  miniappAuthError?: string;
   /** Включена 2FA: после пароля/Telegram нужен ввод кода. Временный токен для POST /client/auth/2fa-login */
   pending2FAToken: string | null;
   isNewTelegramUser: boolean;
@@ -61,12 +62,16 @@ type ClientAuthValue = {
 const ClientAuthContext = createContext<ClientAuthValue | null>(null);
 
 function loadState(): Pick<ClientAuthState, "token" | "client"> {
-  const stored = localStorage.getItem(STORAGE_TOKEN);
+  let stored: string | null;
+  let raw: string | null;
+  try {
+    stored = localStorage.getItem(STORAGE_TOKEN);
+    raw = localStorage.getItem(STORAGE_CLIENT);
+  } catch { return { token: null, client: null }; }
   // протухший токен не используем — отдаём null, чтобы сработал
   // переобмен initData (миниаппка) или редирект на логин (браузер).
   const token = isJwtFresh(stored) ? stored : null;
-  if (!token && stored) localStorage.removeItem(STORAGE_TOKEN);
-  const raw = localStorage.getItem(STORAGE_CLIENT);
+  if (!token && stored) { try { localStorage.removeItem(STORAGE_TOKEN); } catch {} }
   try {
     const client = raw ? JSON.parse(raw) : null;
     if (client !== null && (typeof client !== "object" || typeof client.id !== "string")) throw new Error("Invalid saved client");
@@ -78,10 +83,12 @@ function loadState(): Pick<ClientAuthState, "token" | "client"> {
 }
 
 function saveState(token: string | null, client: ClientProfile | null) {
-  if (token) localStorage.setItem(STORAGE_TOKEN, token);
-  else localStorage.removeItem(STORAGE_TOKEN);
-  if (client) localStorage.setItem(STORAGE_CLIENT, JSON.stringify(client));
-  else localStorage.removeItem(STORAGE_CLIENT);
+  try {
+    if (token) localStorage.setItem(STORAGE_TOKEN, token);
+    else localStorage.removeItem(STORAGE_TOKEN);
+    if (client) localStorage.setItem(STORAGE_CLIENT, JSON.stringify(client));
+    else localStorage.removeItem(STORAGE_CLIENT);
+  } catch {}
 }
 
 function isAuthResponse(res: any): res is ClientAuthResponse {
@@ -125,25 +132,37 @@ export function ClientAuthProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (state.token || miniappAttemptedRef.current || typeof window === "undefined") return;
-    const initData = window.Telegram?.WebApp?.initData;
-    if (!initData?.trim()) return;
-    miniappAttemptedRef.current = true;
-    setState((prev) => (prev.miniappAuthLoading ? prev : { ...prev, miniappAuthLoading: true, miniappAuthAttempted: true }));
-    api
-      .clientAuthByTelegramMiniapp(initData)
-      .then((res) => {
-      if ("requires2FA" in res && res.requires2FA) {
-        setState((prev) => ({ ...prev, miniappAuthLoading: false, miniappAuthAttempted: true, pending2FAToken: res.tempToken }));
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const deadline = Date.now() + 3000;
+    const attempt = () => {
+      if (cancelled) return;
+      const initData = window.Telegram?.WebApp?.initData;
+      if (!initData?.trim()) {
+        if (Date.now() < deadline) timer = setTimeout(attempt, 100);
+        else setState(prev => ({ ...prev, miniappAuthAttempted: true }));
         return;
       }
-      if (isAuthResponse(res)) {
-        setState({ token: res.token, client: res.client, miniappAuthLoading: false, miniappAuthAttempted: true, pending2FAToken: null, isNewTelegramUser: false });
-        saveState(res.token, res.client);
-      }
-      })
-      .catch(() => {
-        setState((prev) => ({ ...prev, miniappAuthLoading: false, miniappAuthAttempted: true }));
+      miniappAttemptedRef.current = true;
+      setState(prev => ({ ...prev, miniappAuthLoading: true, miniappAuthAttempted: true, miniappAuthError: undefined }));
+      api.clientAuthByTelegramMiniapp(initData).then(res => {
+        if (cancelled) return;
+        if ("requires2FA" in res && res.requires2FA) {
+          setState(prev => ({ ...prev, miniappAuthLoading: false, pending2FAToken: res.tempToken }));
+        } else if (isAuthResponse(res)) {
+          setState({ token: res.token, client: res.client, miniappAuthLoading: false, miniappAuthAttempted: true, pending2FAToken: null, isNewTelegramUser: false });
+          saveState(res.token, res.client);
+        } else {
+          throw new Error("Не удалось подтвердить вход через Telegram");
+        }
+      }).catch(error => {
+        if (cancelled) return;
+        const message = error instanceof ApiError ? error.message : "Не удалось связаться с сервером. Повторите вход или переоткройте кабинет из бота.";
+        setState(prev => ({ ...prev, miniappAuthLoading: false, miniappAuthAttempted: true, miniappAuthError: message }));
       });
+    };
+    attempt();
+    return () => { cancelled = true; clearTimeout(timer); miniappAttemptedRef.current = false; };
   }, [state.token]);
 
   const refreshProfile = useCallback(async () => {

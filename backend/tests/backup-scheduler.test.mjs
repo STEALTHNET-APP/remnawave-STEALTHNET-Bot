@@ -112,3 +112,18 @@ test('manual comment is included only in the requested manifest and never reused
   await runAutoBackup({force:true,comment:'   '});
   assert.equal(JSON.parse(markers[2][1]).comment,undefined);
 });
+
+test('manual comments are escaped in Telegram captions and long comments fit the limit', async () => {
+  await runAutoBackup({force:true,comment:'Перед <удалением> & проверкой'});
+  for (const form of sent) assert.match(form.get('caption'), /Перед &lt;удалением&gt; &amp; проверкой/);
+  sent = [];
+  await runAutoBackup({force:true,comment:'😀'.repeat(500)});
+  for (const form of sent) {
+    const caption = form.get('caption');
+    assert.ok(caption.replace(/<[^>]*>/g,'').length <= 1024);
+    assert.match(caption,/полностью в манифесте/);
+  }
+  sent = [];
+  await runAutoBackup({comment:'must not leak'});
+  assert.ok(sent.every(form=>!form.get('caption').includes('Комментарий')));
+});

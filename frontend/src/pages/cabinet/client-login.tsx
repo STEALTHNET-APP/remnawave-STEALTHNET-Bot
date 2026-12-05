@@ -252,7 +252,9 @@ export function ClientLoginPage() {
             </div>
 
           
-            <form onSubmit={handleSubmit} className="space-y-4">
+            {state.miniappAuthError && <div role="alert" className="mb-4 space-y-2 text-sm text-destructive"><p>{state.miniappAuthError}</p><Button type="button" variant="outline" onClick={() => window.location.reload()}>Повторить вход</Button></div>}
+              <p className="mb-4 text-sm text-muted-foreground">Уже пользуетесь ботом? Войдите через Telegram — ваши подписки и баланс сохранятся. Привязать почту можно в профиле или командой /email в боте.</p>
+              <form onSubmit={handleSubmit} className="space-y-4">
               {/* Скрытое поле: iOS/Safari реже выводит панель автозаполнения на каждый символ */}
               <input type="text" name="prevent_autofill" autoComplete="off" tabIndex={-1} className="absolute opacity-0 pointer-events-none h-0 w-0 overflow-hidden" aria-hidden />
               {error && (

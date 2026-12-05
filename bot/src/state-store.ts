@@ -148,6 +148,7 @@ export const selectedGiftOption = userMap<{ tariffId: string; option: StatePrice
 export const giftOptionsCache = userMap<{ tariffId: string; options: StatePriceOption[] }>();
 
 export const awaitingPromoCode = userSet();
+export const awaitingEmailLink = userSet();
 export const activeDiscountCode = userCache<DiscountInfo>();
 export const awaitingGiftCode = userSet();
 export type WithdrawMethod = "sbp" | "card" | "usdt";

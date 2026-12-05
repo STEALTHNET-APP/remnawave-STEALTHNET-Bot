@@ -1,3 +1,4 @@
+import { createEmailLinkHandlers } from "./email-link.js";
 import { createWidgetMiddleware } from "./widgets.js";
 import { createFileWidgetPreferences } from "./widget-preferences.js";
 import dns from "node:dns";
@@ -100,6 +101,7 @@ composer.use(createTermsGate(api, async (ctx, payload) => {
   await handleStart(ctx, payload);
 }));
 
+composer.use(createEmailLinkHandlers(api, getOrRestoreToken));
 composer.use(createStartHandlers());
 composer.use(createAdminHandlers());
 composer.use(createTariffHandlers());

@@ -2263,10 +2263,15 @@ export const api = {
 
   /** Авторизация по initData из Telegram Mini App (Web App) */
   async clientAuthByTelegramMiniapp(initData: string): Promise<ClientAuthResponse | ClientAuthRequires2FA> {
-    return request("/client/auth/telegram-miniapp", {
-      method: "POST",
-      body: JSON.stringify({ initData }),
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      return await request("/client/auth/telegram-miniapp", {
+        method: "POST",
+        body: JSON.stringify({ initData }),
+        signal: controller.signal,
+      });
+    } finally { clearTimeout(timer); }
   },
   async clientGoogleAuth(idToken: string): Promise<ClientAuthResponse | ClientAuthRequires2FA> {
     return request("/client/auth/google", {

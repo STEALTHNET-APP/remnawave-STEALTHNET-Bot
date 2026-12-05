@@ -1122,6 +1122,7 @@ function ClassicDashboardPage({ compact = false }: { compact?: boolean }) {
         {config?.botInfoBlock?.trim() && <p className="cabinet-notice whitespace-pre-line">{config.botInfoBlock.trim()}</p>}
         <div className="cabinet-overview-columns">
           <div className="cabinet-subscriptions" data-tour="subscription">
+            {showAnyTrial && <section className="cabinet-trial-row"><div><h2>{t("cabinet.dashboard.free_trial")}</h2><p>{t("cabinet.redesign.trial_hint")}</p></div><Button variant="destructive" onClick={activateTrial} disabled={trialLoading}>{trialLoading ? <Loader2 size={16} className="animate-spin" /> : t("cabinet.redesign.try")}</Button></section>}
             {loading ? <div className="cabinet-loading" role="status"><Loader2 className="animate-spin" size={20} />{t("cabinet.redesign.loading_subscription")}</div> : subscriptionUnavailable ? (
               <section className="cabinet-empty" role="alert"><h2>{t("cabinet.journey.error_title")}</h2><p>{t("cabinet.journey.error_hint")}</p><Button variant="outline" disabled={subQuery.isFetching || allSubQuery.isFetching} onClick={() => { subQuery.refetch(); allSubQuery.refetch(); }}>{t("cabinet.wallet.retry")}</Button></section>
             ) : !subscription || typeof subscription !== "object" ? <NoSubscriptionState /> : (
@@ -1164,7 +1165,6 @@ function ClassicDashboardPage({ compact = false }: { compact?: boolean }) {
                 action={secActionNode(sec, "cabinet-renew-button", "h-4 w-4", "")}
               /></div>;
             })}
-            {showAnyTrial && <section className="cabinet-trial-row"><div><h2>{t("cabinet.dashboard.free_trial")}</h2><p>{t("cabinet.redesign.trial_hint")}</p></div><Button variant="outline" onClick={activateTrial} disabled={trialLoading}>{trialLoading ? <Loader2 size={16} className="animate-spin" /> : t("cabinet.redesign.try")}</Button></section>}
           </div>
           <aside className="cabinet-account-summary">
             <section className="cabinet-account-balance" data-tour="balance"><h2>{t("cabinet.dashboard.balance")}</h2><p className="cabinet-money">{formatMoney(client.balance, client.preferredCurrency)}</p><p>{t("cabinet.redesign.balance_hint")}</p><Link to="/cabinet/wallet" className="cabinet-secondary-link">{t("cabinet.dashboard.top_up")}</Link></section>

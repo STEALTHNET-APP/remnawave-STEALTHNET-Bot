@@ -35,7 +35,7 @@ export function StealthLayout() {
     getPublicConfigCached().then(setConfig).catch(() => {});
   }, []);
 
-  const brand = (config?.serviceName ?? "STEALTHNET").toUpperCase();
+  const brand = (config?.serviceName ?? "\u00a0").toUpperCase();
   const accent = hexToRgbTriple((config as { stealthAccent?: string | null } | null)?.stealthAccent);
 
   // Ставим акцент ГЛОБАЛЬНО на :root — контент кабинета рендерится в отдельном

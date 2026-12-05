@@ -61,7 +61,7 @@ const ChatSwitcher = ({ activeChat, setActiveChat, aiUnread, supportUnread, isFl
   if (!showAiTab || !showSupportTab) {
     return (
       <div className={cn(
-        "relative flex p-1 w-full sm:w-auto sm:min-w-[200px]",
+        "cabinet-chat-tabs relative flex p-1 w-full sm:w-auto sm:min-w-[200px]",
         isFloating
           ? "bg-black/20 dark:bg-card rounded-xl border border-border pointer-events-auto"
           : "bg-black/20 border border-border rounded-xl"

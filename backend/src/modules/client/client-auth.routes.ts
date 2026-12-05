@@ -1,3 +1,4 @@
+import { queueClientContactSync } from "../sync/contact-sync.service.js";
 import { emailSchema, normalizeEmail, emailWhere, resolveClientEmail } from "../auth/email-identity.js";
 import { findTelegramSubscriptions, checkTelegramSubscriptionOwners, restoreTelegramSubscriptions, isLiveRemnaSubscription, TelegramSubscriptionCheckError } from "./telegram-subscriptions.service.js";
 import { randomBytes, createHmac } from "crypto";
@@ -428,6 +429,7 @@ clientAuthRouter.post("/verify-link-email", async (req, res) => {
     await prisma.pendingEmailLink.deleteMany({ where: { id: pending.id } }).catch(() => {});
     const merged = await prisma.client.findUnique({ where: { id: pending.clientId }, select: clientSelect });
     if (!merged) return res.status(500).json({ message: "Не удалось завершить привязку" });
+    await queueClientContactSync(pending.clientId);
     return res.json(buildAuthResponse(merged));
   }
   const client = await prisma.client.update({
@@ -436,6 +438,7 @@ clientAuthRouter.post("/verify-link-email", async (req, res) => {
     select: clientSelect,
   });
   await prisma.pendingEmailLink.deleteMany({ where: { id: pending.id } }).catch(() => {});
+  await queueClientContactSync(client.id);
   const auth = buildAuthResponse(client);
   return res.json(auth);
 });

@@ -1,3 +1,4 @@
+import { runPendingContactSync } from "./contact-sync.service.js";
 import cron, { type ScheduledTask } from "node-cron";
 import { prisma } from "../../db.js";
 import { getSystemConfig } from "../client/client.service.js";
@@ -47,6 +48,9 @@ export async function runScheduledRemnaSync() {
 }
 export function startRemnaSyncScheduler() {
   task?.stop();
-  task = cron.schedule("* * * * *", () => runScheduledRemnaSync().catch(error => console.error("[remna-sync]", error)), { noOverlap: true });
+  task = cron.schedule("* * * * *", async () => {
+    await runPendingContactSync().catch(() => console.warn("[remna-contact-sync] Не удалось обработать очередь"));
+    await runScheduledRemnaSync().catch(error => console.error("[remna-sync]", error));
+  }, { noOverlap: true });
 }
 export function stopRemnaSyncScheduler() { task?.stop(); task = null; }
