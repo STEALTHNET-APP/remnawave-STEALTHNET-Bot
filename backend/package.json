@@ -1,6 +1,6 @@
 {
   "name": "stealthnet-api",
-  "version": "7.0.3",
+  "version": "7.0.4",
   "description": "STEALTHNET — модульный Web API",
   "type": "module",
   "main": "dist/index.js",

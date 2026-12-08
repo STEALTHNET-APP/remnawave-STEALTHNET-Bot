@@ -1,6 +1,6 @@
 {
   "name": "stealthnet-bot",
-  "version": "7.0.3",
+  "version": "7.0.4",
   "description": "STEALTHNET — Telegram-бот для продажи подписок",
   "type": "module",
   "engines": {
